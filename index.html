@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>GIANTESS // Aftermath</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;height:100%;overflow:hidden;background:#071119;font-family:Arial,Helvetica,sans-serif;color:#edf7f7;touch-action:none}
+canvas{display:block;width:100%;height:100%}
+#hud{position:absolute;inset:0;pointer-events:none}.top{position:absolute;left:18px;right:18px;top:16px;display:flex;justify-content:space-between;align-items:flex-start}.brand{font-weight:900;letter-spacing:5px;font-size:14px;text-shadow:0 2px 8px #000}.brand b{color:#adffce}.sub{font-size:8px;letter-spacing:3px;color:#91aaa6;margin-top:4px}.stats{display:flex;gap:8px}.chip{height:42px;min-width:84px;padding:7px 10px;border:1px solid rgba(180,229,215,.24);background:rgba(7,18,24,.72);backdrop-filter:blur(8px);clip-path:polygon(7px 0,100% 0,100% calc(100% - 7px),calc(100% - 7px) 100%,0 100%,0 7px)}.chip label{display:block;font-size:7px;letter-spacing:2px;color:#91aaa6}.chip strong{font-size:16px;color:#dffff1}.chip .icon{float:left;font-size:15px;color:#9acbad;margin-right:7px}
+#objective{position:absolute;left:18px;bottom:20px;width:220px;background:rgba(7,18,24,.82);border-left:2px solid #a4d9b8;padding:11px 12px}.eyebrow{font-size:7px;letter-spacing:2.5px;color:#91aaa6}.objective-title{font-size:11px;font-weight:800;letter-spacing:1px;margin:5px 0 8px}.bar{height:3px;background:#263a3a}.fill{height:100%;width:32%;background:#aee8c4;box-shadow:0 0 8px #9bd7b2}.progress{display:flex;justify-content:space-between;margin-top:6px;font-size:8px;color:#9eb3af}
+#controls{position:absolute;right:18px;bottom:18px;display:flex;gap:10px;align-items:flex-end;pointer-events:auto}.action{width:58px;height:58px;border-radius:50%;border:1px solid rgba(190,235,217,.35);background:rgba(10,28,31,.72);color:#dfffee;display:grid;place-content:center;text-align:center;pointer-events:auto;user-select:none}.action:active,.action.active{transform:scale(.94);background:rgba(128,181,155,.38)}.action span{font-size:7px;letter-spacing:1px}.action i{font-style:normal;font-size:20px;line-height:20px}.joystick{position:absolute;left:50%;bottom:18px;transform:translateX(-50%);width:92px;height:92px;border-radius:50%;border:1px solid rgba(190,235,217,.18);background:rgba(8,24,28,.28);pointer-events:auto}.knob{position:absolute;width:38px;height:38px;left:27px;top:27px;border-radius:50%;border:1px solid rgba(220,255,239,.5);background:rgba(140,190,169,.22)}
+#toast{position:absolute;top:90px;left:50%;transform:translateX(-50%) translateY(-15px);font-size:9px;letter-spacing:2px;padding:8px 12px;border:1px solid rgba(169,229,198,.3);background:rgba(6,18,22,.85);opacity:0;transition:.25s}.show{opacity:1!important;transform:translateX(-50%)!important}.crosshair{position:absolute;left:50%;top:50%;width:18px;height:18px;border:1px solid rgba(215,255,238,.25);border-radius:50%;transform:translate(-50%,-50%)}
+@media(max-width:700px){.chip{height:36px;min-width:67px}.top{left:10px;right:10px}.brand{font-size:11px}.stats{gap:4px}#objective{left:10px;bottom:10px;width:170px}.joystick{width:82px;height:82px}.knob{left:22px;top:22px}.action{width:52px;height:52px}#controls{right:10px;bottom:10px}.crosshair{display:none}}
+</style></head>
+<body>
+<canvas id="c"></canvas><div id="hud"><div class="top"><div><div class="brand">GIANTESS <b>//</b></div><div class="sub">AFTERMATH</div></div><div class="stats"><div class="chip"><label>HEIGHT</label><strong><span class="icon">↕</span><span id="height">42</span>M</strong></div><div class="chip"><label>CHAOS</label><strong><span id="chaos">32</span>%</strong></div></div></div><div id="objective"><div class="eyebrow">CURRENT DIRECTIVE</div><div class="objective-title">Clear the evacuation route</div><div class="bar"><div class="fill" id="fill"></div></div><div class="progress"><span>ZONE 03</span><span id="scoreText">32 / 100</span></div></div><div class="joystick" id="joy"><div class="knob" id="knob"></div></div><div id="controls"><div class="action" id="grow"><i>⌃</i><span>GROW</span></div><div class="action" id="stomp"><i>✦</i><span>STOMP</span></div></div><div id="toast">ZONE CLEARED</div><div class="crosshair"></div></div>
+<script>
+const c=document.getElementById('c'),x=c.getContext('2d');let W,H,dpr;
+function resize(){dpr=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;c.width=W*dpr;c.height=H*dpr;c.style.width=W+'px';c.style.height=H+'px';x.setTransform(dpr,0,0,dpr,0,0)}addEventListener('resize',resize);resize();
+let t=0,chaos=32,height=42,move={x:0,y:0},player={x:.5,y:.68},stomp=0,growing=false;
+const buildings=[];for(let i=0;i<34;i++){let side=i%2?1:-1;buildings.push({x:.04+i*.031+(.012*Math.sin(i*7)),y:.47+((i*37)%23)/100,h:35+(i*23)%95,w:18+(i*11)%18,side,hit:false})}
+function ground(y){return H*(.62+(y-.5)*.08)}
+function draw(){t+=.016;let sky=x.createLinearGradient(0,0,0,H);sky.addColorStop(0,'#07141a');sky.addColorStop(.55,'#183139');sky.addColorStop(1,'#7d8580');x.fillStyle=sky;x.fillRect(0,0,W,H);
+// distant sky glow
+let g=x.createRadialGradient(W*.72,H*.28,5,W*.72,H*.28,W*.35);g.addColorStop(0,'rgba(199,213,196,.25)');g.addColorStop(1,'rgba(0,0,0,0)');x.fillStyle=g;x.fillRect(0,0,W,H);
+// moon and clouds
+x.fillStyle='rgba(222,226,206,.18)';x.beginPath();x.arc(W*.72,H*.25,38,0,7);x.fill();x.fillStyle='rgba(15,37,42,.25)';for(let i=0;i<5;i++){x.beginPath();x.ellipse((i*260+t*3)%W,H*(.18+(i%3)*.08),85,12,0,0,7);x.fill()}
+// distant skyline
+x.fillStyle='#15282c';for(let i=0;i<22;i++){let bw=25+(i*17)%38,bh=80+(i*31)%150;x.fillRect(i*W/20,H*.48-bh,bw,bh)}
+// road perspective
+x.beginPath();x.moveTo(W*.38,H*.55);x.lineTo(W*.62,H*.55);x.lineTo(W*.92,H);x.lineTo(W*.08,H);x.closePath();x.fillStyle='#2a3434';x.fill();
+// road markings
+x.strokeStyle='rgba(190,196,169,.42)';x.lineWidth=2;for(let i=0;i<9;i++){let z=i/9,yy=H*(.57+z*z*.43);x.beginPath();x.moveTo(W*.5-W*(.08+.17*z),yy);x.lineTo(W*.5+W*(.08+.17*z),yy);x.stroke()}
+// buildings
+buildings.sort((a,b)=>a.y-b.y).forEach(b=>{let sx=b.x*W,sy=H*(.58+(b.y-.5)*.38),bw=b.w*(.7+W/1500),bh=b.h*(.7+H/900);if(b.hit){x.fillStyle='#15191a';x.fillRect(sx-bw/2,sy-bh*.15,bw,bh*.15)}else{x.fillStyle='#26383a';x.fillRect(sx-bw/2,sy-bh,bw,bh);x.fillStyle='#9db68d';for(let r=0;r<3;r++)for(let k=0;k<2;k++){if((r+k+b.w)%3)x.fillRect(sx-bw/2+5+k*(bw-12)/2,sy-bh+12+r*17,3,5)}}});
+// giantess shadow and figure
+let px=W*(player.x),py=H*(player.y);let s=(W<700?.58:1)*(1+height/300);let footY=H*.88;
+x.fillStyle='rgba(0,0,0,.22)';x.beginPath();x.ellipse(px,footY+18,90*s,18*s,0,0,7);x.fill();
+// legs
+x.strokeStyle='#c8b28f';x.lineCap='round';x.lineWidth=27*s;x.beginPath();x.moveTo(px-18*s,py+100*s);x.lineTo(px-25*s,footY);x.stroke();x.beginPath();x.moveTo(px+18*s,py+100*s);x.lineTo(px+25*s,footY);x.stroke();
+// boots/dress lower body
+x.fillStyle='#1a2829';x.beginPath();x.ellipse(px-25*s,footY+5*s,27*s,13*s,0,0,7);x.fill();x.beginPath();x.ellipse(px+25*s,footY+5*s,27*s,13*s,0,0,7);x.fill();
+x.fillStyle='#b9c6b7';x.beginPath();x.moveTo(px-62*s,py+10*s);x.quadraticCurveTo(px,py-15*s,px+62*s,py+10*s);x.lineTo(px+38*s,py+105*s);x.lineTo(px-38*s,py+105*s);x.closePath();x.fill();
+// waist and top
+x.fillStyle='#18282a';x.fillRect(px-30*s,py+55*s,60*s,52*s);x.fillStyle='#d0baa0';x.beginPath();x.arc(px,py-12*s,20*s,0,7);x.fill();
+// hair
+x.fillStyle='#252926';x.beginPath();x.ellipse(px,py-22*s,29*s,38*s,.1,0,7);x.fill();x.fillStyle='#d0baa0';x.beginPath();x.arc(px,py-12*s,17*s,0,7);x.fill();
+// face
+x.fillStyle='#4b514a';x.beginPath();x.arc(px-7*s,py-14*s,1.4*s,0,7);x.arc(px+7*s,py-14*s,1.4*s,0,7);x.fill();
+// arms
+x.strokeStyle='#cbb49a';x.lineWidth=14*s;x.beginPath();x.moveTo(px-52*s,py+22*s);x.lineTo(px-82*s,py+78*s);x.stroke();x.beginPath();x.moveTo(px+52*s,py+22*s);x.lineTo(px+82*s,py+78*s);x.stroke();
+// particles and stomp ring
+if(stomp>0){x.strokeStyle=`rgba(214,235,206,${stomp})`;x.lineWidth=3;x.beginPath();x.ellipse(px,footY,150*stomp,38*stomp,0,0,7);x.stroke();stomp-=.025}
+// dust
+x.fillStyle='rgba(207,213,183,.12)';for(let i=0;i<18;i++){let xx=(i*137+t*11)%W,yy=H*(.68+(i%5)*.06);x.beginPath();x.arc(xx,yy,2+(i%4),0,7);x.fill()}
+requestAnimationFrame(draw)}draw();
+function updateHUD(){document.getElementById('height').textContent=Math.round(height);document.getElementById('chaos').textContent=Math.round(chaos);document.getElementById('fill').style.width=Math.min(100,chaos)+'%';document.getElementById('scoreText').textContent=Math.round(chaos)+' / 100'}
+setInterval(()=>{if(growing){height=Math.min(55,height+.08)}player.x=Math.max(.08,Math.min(.92,player.x+move.x*.004));player.y=Math.max(.58,Math.min(.75,player.y+move.y*.002));updateHUD()},30);
+function stompAction(){stomp=1;chaos=Math.min(100,chaos+7);height=Math.max(42,height-.25);if(navigator.vibrate)navigator.vibrate(35);document.getElementByElementById?.('');document.getElementById('toast').classList.add('show');setTimeout(()=>document.getElementById('toast').classList.remove('show'),700)}
+document.getElementById('stomp').addEventListener('pointerdown',stompAction);document.getElementById('grow').addEventListener('pointerdown',()=>growing=true);document.getElementById('grow').addEventListener('pointerup',()=>growing=false);document.getElementById('grow').addEventListener('pointerleave',()=>growing=false);
+const joy=document.getElementById('joy'),knob=document.getElementById('knob');let active=false;function joyMove(e){if(!active)return;let r=joy.getBoundingRect?.()??joy.getBoundingClientRect(),p=e.touches?e.touches[0]:e,dx=p.clientX-(r.left+r.width/2),dy=p.clientY-(r.top+r.height/2),l=Math.hypot(dx,dy),m=r.width*.32;if(l>m){dx=dx/l*m;dy=dy/l*m}knob.style.transform=`translate(${dx}px,${dy}px)`;move.x=dx/m;move.y=dy/m}joy.addEventListener('pointerdown',e=>{active=true;joy.setPointerCapture(e.pointerId);joyMove(e)});joy.addEventListener('pointermove',joyMove);function joyEnd(){active=false;move.x=move.y=0;knob.style.transform=''}joy.addEventListener('pointerup',joyEnd);joy.addEventListener('pointercancel',joyEnd);
+</script></body></html>
